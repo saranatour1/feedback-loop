@@ -37,9 +37,13 @@ type Env = {
   readonly AUTH_GITHUB_CLIENT_SECRET: string;
   readonly AUTH_GOOGLE_CLIENT_ID: string;
   readonly AUTH_GOOGLE_CLIENT_SECRET: string;
+  readonly LINQ_API_KEY: string | undefined;
+  readonly LINQ_BASE_URL: string | undefined;
+  readonly LINQ_LINE_NUMBER: string | undefined;
+  readonly LINQ_WEBHOOK_SECRET: string | undefined;
   readonly PASSKEY_ORIGIN: string | undefined;
   readonly PASSKEY_RP_ID: string | undefined;
-  readonly RESEND_API_KEY: string;
+  readonly RESEND_API_KEY: string | undefined;
   readonly SITE_URL: string | undefined;
 };
 

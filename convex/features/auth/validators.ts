@@ -1,7 +1,7 @@
 import { v } from 'convex/values'
 
-// OAuth env vars are optional; leaving one unset means "not configured".
-// This placeholder means the same, for a deployment that must set a value.
+// The OAuth env vars are required by the auth components, so a deployment
+// without an OAuth app sets them to this placeholder, meaning "not configured".
 export const UNSET = 'unset'
 
 export const vSignInMethods = v.object({
