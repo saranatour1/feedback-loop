@@ -1,15 +1,6 @@
 'use client'
 
 import { Popover as PopoverPrimitive } from '@base-ui/react/popover'
-import type {
-  ComponentProps,
-  Context,
-  KeyboardEvent,
-  MouseEvent,
-  ReactElement,
-  ReactNode,
-  RefObject,
-} from 'react'
 import {
   createContext,
   createElement,
@@ -21,13 +12,22 @@ import {
   useRef,
   useState,
 } from 'react'
-import {
-  type ComposerEditorController,
-  type ComposerItemValue,
-  type ComposerValue,
-  type UseComposerEditorOptions,
-  useComposerEditor,
+import type {
+  ComponentProps,
+  Context,
+  KeyboardEvent,
+  MouseEvent,
+  ReactElement,
+  ReactNode,
+  RefObject,
+} from 'react'
+import type {
+  ComposerEditorController,
+  ComposerItemValue,
+  ComposerValue,
+  UseComposerEditorOptions,
 } from '~/hooks/use-composer-editor'
+import { useComposerEditor } from '~/hooks/use-composer-editor'
 
 type ComposerEditorOptions = Omit<
   UseComposerEditorOptions,
@@ -139,7 +139,7 @@ function ComposerEditorProvider({
 
 type RegisteredItem = { element: HTMLElement; disabled: boolean }
 type SuggestionsContextValue = {
-  items: readonly ComposerItemValue[]
+  items: ReadonlyArray<ComposerItemValue>
   listId: string
   highlightedId: string | undefined
   inputProps: ComponentProps<'div'>
@@ -170,7 +170,7 @@ function ComposerSuggestions({
 }: {
   enabled: boolean
   submitOnEmptySuggestions: boolean
-  items: readonly ComposerItemValue[]
+  items: ReadonlyArray<ComposerItemValue>
   open: boolean
   onOpenChange: (open: boolean) => void
   onItemSelect: (item: ComposerItemValue) => void
@@ -205,7 +205,7 @@ function ComposerSuggestions({
     enabledItems[0]?.id
 
   function selectItem(value: ComposerItemValue): void {
-    const item = enabledItems.find((item) => item.id === value.id)
+    const item = enabledItems.find((candidate) => candidate.id === value.id)
     if (!open || !item) return
     onItemSelect(item)
     onOpenChange(false)
@@ -235,17 +235,18 @@ function ComposerSuggestions({
       if (!enabledItems.length) return
       const direction = event.key === 'ArrowDown' ? 1 : -1
       const index = enabledItems.findIndex((item) => item.id === highlightedId)
-      const item =
-        enabledItems[
-          (index + direction + enabledItems.length) % enabledItems.length
-        ]
+      const item = enabledItems.at(
+        (index + direction + enabledItems.length) % enabledItems.length,
+      )
       if (!item) return
       setHighlightedValue(item.id)
       registered.get(item.id)?.element.scrollIntoView({ block: 'nearest' })
     } else if (event.key === 'Enter' && !event.shiftKey) {
       if (!enabledItems.length && submitOnEmptySuggestions) return
       event.preventDefault()
-      const item = enabledItems.find((item) => item.id === highlightedId)
+      const item = enabledItems.find(
+        (candidate) => candidate.id === highlightedId,
+      )
       if (item) selectItem(item)
     }
   }

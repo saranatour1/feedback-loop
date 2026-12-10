@@ -2,9 +2,9 @@
 
 import { Tabs as TabsPrimitive } from '@base-ui/react/tabs'
 import * as React from 'react'
+import type { SegmentedControlSize } from '~/components/ui/segmented-control'
 import { cn } from '~/lib/utils'
 import {
-  type SegmentedControlSize,
   segmentedControlIndicatorSurfaceClassName,
   segmentedControlItemLayoutClassName,
   segmentedControlItemSizeClassNames,

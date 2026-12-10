@@ -7,7 +7,7 @@ export function parseComposerClipboard(raw: string): ComposerValue | null {
   try {
     const value: unknown = JSON.parse(raw)
     if (!Array.isArray(value) || value.length > 1_000) return null
-    const parts: ComposerPart[] = []
+    const parts: Array<ComposerPart> = []
     for (const part of value) {
       if (!part || typeof part !== 'object') return null
       if (part.type === 'text' && typeof part.text === 'string') {

@@ -99,7 +99,7 @@ export function SegmentedControlItem({
 const activeItemSelector =
   ':scope > [data-checked], :scope > [aria-current="page"], :scope > [data-pressed]'
 
-const observedAttributes: string[] = [
+const observedAttributes: Array<string> = [
   'data-checked',
   'aria-current',
   'data-pressed',

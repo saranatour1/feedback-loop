@@ -4,13 +4,15 @@ import { Button as ButtonPrimitive } from '@base-ui/react/button'
 import { mergeProps } from '@base-ui/react/merge-props'
 import { Popover as PopoverPrimitive } from '@base-ui/react/popover'
 import { useRender } from '@base-ui/react/use-render'
-import type { ComponentProps, MouseEvent, ReactElement, ReactNode } from 'react'
 import { createPortal } from 'react-dom'
+import type { ComponentProps, MouseEvent, ReactElement, ReactNode } from 'react'
+import type {
+  ComposerEditorOptions,
+  ComposerItemValue,
+  ComposerTokenPart,
+} from '~/lib/composer-editor'
 import {
-  type ComposerEditorOptions,
   ComposerEditorProvider,
-  type ComposerItemValue,
-  type ComposerTokenPart,
   focusComposerInput,
   getComposerText,
   useComposerAnchorContext,
@@ -326,9 +328,7 @@ export function ComposerList({
     'aria-label': suggestions ? 'Suggestions' : undefined,
     children:
       typeof children === 'function'
-        ? (suggestions?.items as readonly ComposerItemValue[] | undefined)?.map(
-            children,
-          )
+        ? suggestions?.items.map(children)
         : children,
     className: cn(
       'not-empty:scroll-py-1 not-empty:p-1 in-data-has-overflow-y:pe-3',

@@ -31,7 +31,7 @@ function parseQuery(
   query: BreakpointQuery | MediaQueryInput | (string & {}),
 ): string {
   if (typeof query !== 'string') {
-    const parts: string[] = []
+    const parts: Array<string> = []
     if (query.min != null) parts.push(resolveMin(query.min))
     if (query.max != null) parts.push(resolveMax(query.max))
     if (query.pointer === 'coarse') parts.push('(pointer: coarse)')
@@ -42,7 +42,7 @@ function parseQuery(
 
   if (query.startsWith('(')) return query
 
-  const parts: string[] = []
+  const parts: Array<string> = []
   for (const segment of query.split(':')) {
     if (segment.startsWith('max-')) {
       const bp = segment.slice(4)

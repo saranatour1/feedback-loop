@@ -13,7 +13,7 @@ type ComposerPart =
       text?: string
     }
 
-type ComposerValue = readonly ComposerPart[]
+type ComposerValue = ReadonlyArray<ComposerPart>
 type ComposerTokenPart = Exclude<ComposerPart, { type: 'text' }>
 
 type ComposerItemValue = {
@@ -30,7 +30,7 @@ type ComposerItemValue = {
 
 type ComposerTrigger = {
   character: string
-  items: readonly ComposerItemValue[]
+  items: ReadonlyArray<ComposerItemValue>
   status?: 'ready' | 'loading' | 'error'
   itemsFor?: string
   queryKey?: string
@@ -50,9 +50,9 @@ type ActiveQuery = ComposerQuery & {
   end: number
 }
 
-function pushText(parts: ComposerPart[], text: string): void {
+function pushText(parts: Array<ComposerPart>, text: string): void {
   if (!text) return
-  const previous = parts[parts.length - 1]
+  const previous = parts.at(-1)
   if (previous?.type === 'text') previous.text += text
   else parts.push({ type: 'text', text })
 }
@@ -64,7 +64,7 @@ function readValue(
   if (root instanceof HTMLTextAreaElement) {
     return root.value ? [{ type: 'text', text: root.value }] : []
   }
-  const parts: ComposerPart[] = []
+  const parts: Array<ComposerPart> = []
   function children(parent: HTMLElement): void {
     const nodes = Array.from(parent.childNodes)
     for (const [index, node] of nodes.entries()) {
@@ -118,7 +118,7 @@ function readValue(
 }
 
 function normalizeValue(value: ComposerValue): ComposerValue {
-  const parts: ComposerPart[] = []
+  const parts: Array<ComposerPart> = []
   for (const part of value) {
     if (part.type === 'text') pushText(parts, part.text)
     else parts.push(part)
@@ -134,10 +134,10 @@ function equalValue(left: ComposerValue, right: ComposerValue): boolean {
     a.every((part, index) => {
       const other = b[index]
       if (part.type === 'text')
-        return other?.type === 'text' && part.text === other.text
+        return other.type === 'text' && part.text === other.text
       return (
-        other?.type !== 'text' &&
-        other?.type === part.type &&
+        other.type !== 'text' &&
+        other.type === part.type &&
         other.id === part.id &&
         other.label === part.label &&
         other.trigger === part.trigger &&
@@ -250,7 +250,7 @@ function placeCaretAfterToken(
 
 function currentQuery(
   root: HTMLElement,
-  triggers: readonly ComposerTrigger[],
+  triggers: ReadonlyArray<ComposerTrigger>,
 ): ActiveQuery | null {
   const selection = window.getSelection()
   if (!selection?.isCollapsed || !root.contains(selection.anchorNode))
@@ -308,7 +308,7 @@ function getFilteredItems(
   trigger: ComposerTrigger | undefined,
   query: ActiveQuery | null,
   defaultFilter: (text: string, query: string) => boolean,
-): readonly ComposerItemValue[] {
+): ReadonlyArray<ComposerItemValue> {
   if (
     !trigger ||
     !query ||
@@ -327,7 +327,7 @@ function getFilteredItems(
 
 function hasVisibleItems(
   trigger: ComposerTrigger | undefined,
-  options: readonly ComposerItemValue[],
+  options: ReadonlyArray<ComposerItemValue>,
 ): boolean {
   return Boolean(
     trigger &&

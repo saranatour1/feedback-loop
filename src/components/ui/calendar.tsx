@@ -1,11 +1,12 @@
 'use client'
 
-import { type DateLib, DayPicker } from '@daypicker/react'
+import { DayPicker } from '@daypicker/react'
 import {
   ChevronLeftIcon,
   ChevronRightIcon,
   ChevronsUpDownIcon,
 } from 'lucide-react'
+import type { DateLib } from '@daypicker/react'
 import type * as React from 'react'
 import { cn } from '~/lib/utils'
 
@@ -66,14 +67,14 @@ export function Calendar({
 
       return acc
     },
-    { ...defaultClassNames } as typeof defaultClassNames,
+    { ...defaultClassNames },
   )
 
   const defaultComponents = {
     Chevron: ({
-      className,
+      className: iconClassName,
       orientation,
-      ...props
+      ...iconProps
     }: {
       className?: string
       orientation?: 'left' | 'right' | 'up' | 'down'
@@ -81,8 +82,8 @@ export function Calendar({
       if (orientation === 'left') {
         return (
           <ChevronLeftIcon
-            className={cn(className, 'rtl:rotate-180')}
-            {...props}
+            className={cn(iconClassName, 'rtl:rotate-180')}
+            {...iconProps}
             aria-hidden="true"
           />
         )
@@ -91,8 +92,8 @@ export function Calendar({
       if (orientation === 'right') {
         return (
           <ChevronRightIcon
-            className={cn(className, 'rtl:rotate-180')}
-            {...props}
+            className={cn(iconClassName, 'rtl:rotate-180')}
+            {...iconProps}
             aria-hidden="true"
           />
         )
@@ -100,8 +101,8 @@ export function Calendar({
 
       return (
         <ChevronsUpDownIcon
-          className={className}
-          {...props}
+          className={iconClassName}
+          {...iconProps}
           aria-hidden="true"
         />
       )

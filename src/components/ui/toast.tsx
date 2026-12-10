@@ -30,7 +30,7 @@ type ToastData = {
   tooltipStyle?: boolean
 }
 
-function getSwipeDirection(position: ToastPosition): SwipeDirection[] {
+function getSwipeDirection(position: ToastPosition): Array<SwipeDirection> {
   const verticalDirection: SwipeDirection = position.startsWith('top')
     ? 'up'
     : 'down'

@@ -1,7 +1,6 @@
 'use client'
 
 import { Autocomplete as AutocompletePrimitive } from '@base-ui/react/autocomplete'
-import type { ComponentProps, FormEvent, KeyboardEvent, RefObject } from 'react'
 import {
   useCallback,
   useEffect,
@@ -9,20 +8,23 @@ import {
   useRef,
   useState,
 } from 'react'
+import type { ComponentProps, FormEvent, KeyboardEvent, RefObject } from 'react'
+import type {
+  ActiveQuery,
+  ComposerItemValue,
+  ComposerPart,
+  ComposerQuery,
+  ComposerSelection,
+  ComposerSnapshot,
+  ComposerTokenPart,
+  ComposerTrigger,
+  ComposerValue,
+} from '~/lib/composer-document'
 import {
   COMPOSER_CLIPBOARD_TYPE,
   parseComposerClipboard,
 } from '~/lib/composer-clipboard'
 import {
-  type ActiveQuery,
-  type ComposerItemValue,
-  type ComposerPart,
-  type ComposerQuery,
-  type ComposerSelection,
-  type ComposerSnapshot,
-  type ComposerTokenPart,
-  type ComposerTrigger,
-  type ComposerValue,
   currentQuery,
   equalValue,
   getComposerText,
@@ -46,7 +48,7 @@ type UseComposerEditorOptions = {
   onQueryChange?: (query: ComposerQuery | null) => void
   onAction?: (item: ComposerItemValue, query: ComposerQuery) => void
   submitOnEmptySuggestions?: boolean
-  triggers?: readonly ComposerTrigger[]
+  triggers?: ReadonlyArray<ComposerTrigger>
   disabled?: boolean
   readOnly?: boolean
   submitDisabled?: boolean
@@ -69,11 +71,11 @@ type ComposerEditorController = {
   insertTrigger: (character: string) => void
   reset: (value?: ComposerValue) => void
   status: 'ready' | 'loading' | 'error'
-  tokenHosts: readonly HTMLSpanElement[]
+  tokenHosts: ReadonlyArray<HTMLSpanElement>
   suggestions: {
     enabled: boolean
     submitOnEmptySuggestions: boolean
-    items: readonly ComposerItemValue[]
+    items: ReadonlyArray<ComposerItemValue>
     open: boolean
     onOpenChange: (open: boolean) => void
     onItemSelect: (item: ComposerItemValue) => void
@@ -103,8 +105,8 @@ export function useComposerEditor({
   const isTextarea = inputElement?.tagName === 'TEXTAREA'
   const history = useRef<{
     current: ComposerSnapshot
-    past: ComposerSnapshot[]
-    future: ComposerSnapshot[]
+    past: Array<ComposerSnapshot>
+    future: Array<ComposerSnapshot>
     inputType: string
     timestamp: number
   }>({
@@ -128,7 +130,7 @@ export function useComposerEditor({
   const dismissedQuery = useRef<string | null>(null)
   const queryAction = useRef<() => void>(() => {})
   const [query, setQuery] = useState<ActiveQuery | null>(null)
-  const [tokenHosts, setTokenHosts] = useState<HTMLSpanElement[]>([])
+  const [tokenHosts, setTokenHosts] = useState<Array<HTMLSpanElement>>([])
   const [, forceReconcile] = useState(0)
   const trigger = triggers.find((item) => item.character === query?.character)
   const { contains } = useComposerFilter()
@@ -383,7 +385,7 @@ export function useComposerEditor({
       disabled ||
       readOnly ||
       composing.current ||
-      !triggers.some((trigger) => trigger.character === character)
+      !triggers.some((candidate) => candidate.character === character)
     )
       return
     const text = getComposerText(readValue(input))
@@ -673,13 +675,15 @@ export function useComposerEditor({
         if (disabled || readOnly || composing.current) return
         const text = event.dataTransfer.getData('text/plain')
         if (!text) return
-        const documentWithCaret = document as Document & {
+        // Browser support for these differs, so keep both optional instead of
+        // using lib.dom's types, which declare them as always present.
+        const documentWithCaret: {
           caretPositionFromPoint?: (
             x: number,
             y: number,
           ) => { offsetNode: Node; offset: number } | null
           caretRangeFromPoint?: (x: number, y: number) => Range | null
-        }
+        } = document
         const position = documentWithCaret.caretPositionFromPoint?.(
           event.clientX,
           event.clientY,

@@ -19,11 +19,11 @@ export const ComboboxContext: React.Context<{
 })
 
 export function Combobox<
-  Value,
-  Multiple extends boolean | undefined = false,
-  Item = Value,
+  TValue,
+  TMultiple extends boolean | undefined = false,
+  TItem = TValue,
 >(
-  props: ComboboxPrimitive.Root.Props<Value, Multiple, Item>,
+  props: ComboboxPrimitive.Root.Props<TValue, TMultiple, TItem>,
 ): React.ReactElement {
   const chipsRef = React.useRef<Element | null>(null)
   return (
@@ -41,7 +41,7 @@ export function ComboboxChipsInput({
   size?: 'sm' | 'default' | 'lg' | number
   ref?: React.Ref<HTMLInputElement>
 }): React.ReactElement {
-  const sizeValue = (size ?? 'default') as 'sm' | 'default' | 'lg' | number
+  const sizeValue = size ?? 'default'
 
   return (
     <ComboboxPrimitive.Input
@@ -76,7 +76,7 @@ export function ComboboxInput({
   triggerProps?: ComboboxPrimitive.Trigger.Props
   clearProps?: ComboboxPrimitive.Clear.Props
 }): React.ReactElement {
-  const sizeValue = (size ?? 'default') as 'sm' | 'default' | 'lg' | number
+  const sizeValue = size ?? 'default'
 
   return (
     <ComboboxPrimitive.InputGroup

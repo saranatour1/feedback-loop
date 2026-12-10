@@ -1,7 +1,7 @@
 export function getComposerQuery(
   text: string,
   caret: number,
-  triggers: readonly string[],
+  triggers: ReadonlyArray<string>,
 ): { character: string; text: string; start: number; end: number } | null {
   let start = -1
   let character = ''
