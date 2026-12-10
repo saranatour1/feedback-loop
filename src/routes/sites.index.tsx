@@ -1,9 +1,10 @@
-import { createFileRoute, useNavigate } from '@tanstack/react-router'
+import { Link, createFileRoute, useNavigate } from '@tanstack/react-router'
 import { useMutation, useQuery } from 'convex/react'
 import { api } from '../../convex/_generated/api'
 import { RequireAuth } from '~/components/require-auth'
 import { SiteForm } from '~/components/site-form'
 import { SitesTable } from '~/components/sites-table'
+import { Button } from '~/components/ui/button'
 import {
   Card,
   CardDescription,
@@ -39,11 +40,17 @@ function Sites() {
 
   return (
     <>
-      <header className="flex flex-col gap-1">
-        <h1 className="font-semibold text-2xl">Your sites</h1>
-        <p className="text-muted-foreground">
-          Add a site, put its text link on the page, and read what people send.
-        </p>
+      <header className="flex flex-wrap items-end justify-between gap-4">
+        <div className="flex flex-col gap-1">
+          <h1 className="font-semibold text-2xl">Your sites</h1>
+          <p className="text-muted-foreground">
+            Add a site, put its widget or text link on the page, and read what
+            people send.
+          </p>
+        </div>
+        <Button variant="outline" render={<Link to="/inbox" />}>
+          Inbox
+        </Button>
       </header>
 
       <section className="flex flex-col gap-3">
