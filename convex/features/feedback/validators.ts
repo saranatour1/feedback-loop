@@ -75,6 +75,24 @@ export const maxSubmissionLength = 2000
 export const maxEmailLength = 254
 export const maxPageUrlLength = 1000
 
+// Who the visitor is on the owner's own site, when that site passes it to the
+// widget. The site's page says so and nothing checks it, so the inbox shows it
+// as a hint, not as proof.
+export const maxPersonIdLength = 200
+export const maxPersonNameLength = 120
+export const maxPersonFields = 10
+export const maxFieldKeyLength = 40
+export const maxFieldValueLength = 200
+
+export const vPerson = v.object({
+  // The site's own ID for them.
+  id: v.optional(v.string()),
+  name: v.optional(v.string()),
+  // Extras such as plan or company. Pairs rather than an object, so any key
+  // the site uses can be stored, in the order it gave them.
+  fields: v.optional(v.array(v.object({ key: v.string(), value: v.string() }))),
+})
+
 export const submissionFields = {
   // Copied from the site, so the all-sites inbox can be read by index.
   ownerId: v.id('users'),
@@ -85,6 +103,8 @@ export const submissionFields = {
   email: v.optional(v.string()),
   // The page the widget was opened on.
   pageUrl: v.optional(v.string()),
+  // Set when the site passed in who is signed in.
+  person: v.optional(vPerson),
   unread: v.boolean(),
 }
 
@@ -105,6 +125,7 @@ export const vWidgetSubmission = {
   text: v.string(),
   email: v.optional(v.string()),
   pageUrl: v.optional(v.string()),
+  person: v.optional(vPerson),
 }
 
 export const vWidgetResult = v.union(

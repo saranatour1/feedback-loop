@@ -1,16 +1,22 @@
 import {
   categories,
   maxEmailLength,
+  maxFieldKeyLength,
+  maxFieldValueLength,
   maxPageUrlLength,
+  maxPersonFields,
+  maxPersonIdLength,
+  maxPersonNameLength,
   maxSubmissionLength,
   previewLength,
 } from './validators'
 import type { Infer } from 'convex/values'
 import type { Id } from '../../_generated/dataModel'
 import type { MutationCtx, QueryCtx } from '../../_generated/server'
-import type { vCategory } from './validators'
+import type { vCategory, vPerson } from './validators'
 
 type Category = Infer<typeof vCategory>
+type Person = Infer<typeof vPerson>
 
 // The site code is the first word of a new conversation: the site's text link
 // prefills it, and anyone who leaves it out is asked for it. Only checking the
@@ -36,12 +42,50 @@ export const isCategory = (value: unknown): value is Category =>
 // Loose on purpose: the address is only shown to the owner, to reply to.
 const emailPattern = /^[^\s@]+@[^\s@]+\.[^\s@]+$/
 
-type SubmissionInput = { text: string; email?: string; pageUrl?: string }
+type SubmissionInput = {
+  text: string
+  email?: string
+  pageUrl?: string
+  person?: Person
+}
+
+type Cleaned<T> = { ok: true; value: T } | { ok: false; error: string }
+
+// The widget trims these to the limits before sending, so going over means
+// something other than the widget sent it.
+const cleanPerson = (
+  person: Person | undefined,
+): Cleaned<Person | undefined> => {
+  if (person === undefined) return { ok: true, value: undefined }
+  const id = person.id?.trim() || undefined
+  const name = person.name?.trim() || undefined
+  const fields = (person.fields ?? [])
+    .map(({ key, value }) => ({ key: key.trim(), value: value.trim() }))
+    .filter(({ key, value }) => key !== '' && value !== '')
+  if (
+    (id ?? '').length > maxPersonIdLength ||
+    (name ?? '').length > maxPersonNameLength ||
+    fields.length > maxPersonFields ||
+    fields.some(
+      ({ key, value }) =>
+        key.length > maxFieldKeyLength || value.length > maxFieldValueLength,
+    )
+  ) {
+    return { ok: false, error: "The signed-in user's details are too long." }
+  }
+  if (id === undefined && name === undefined && fields.length === 0) {
+    return { ok: true, value: undefined }
+  }
+  return {
+    ok: true,
+    value: { id, name, fields: fields.length > 0 ? fields : undefined },
+  }
+}
 
 /** Trims a widget message, or says why it can't be stored. */
 export const cleanSubmission = (
   input: SubmissionInput,
-): { ok: true; value: SubmissionInput } | { ok: false; error: string } => {
+): Cleaned<SubmissionInput> => {
   const text = input.text.trim()
   if (!text) return { ok: false, error: 'Write a message first.' }
   if (text.length > maxSubmissionLength) {
@@ -65,7 +109,9 @@ export const cleanSubmission = (
     page.length <= maxPageUrlLength && /^https?:\/\/\S+$/.test(page)
       ? page
       : undefined
-  return { ok: true, value: { text, email, pageUrl } }
+  const person = cleanPerson(input.person)
+  if (!person.ok) return person
+  return { ok: true, value: { text, email, pageUrl, person: person.value } }
 }
 
 export type InboxFilter = {

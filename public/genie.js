@@ -8,6 +8,13 @@
 // ("bottom-right" or "bottom-left"), data-categories (a comma-separated subset
 // of bug,critical,feature,feedback). Everything renders in a shadow root, so
 // the host page's CSS can't reach it.
+//
+// To say who is signed in, add data-user-id, data-user-name and any other
+// data-user-<field> attributes, or call FeedbackLoop.identify({ id, name,
+// fields }) from the page, and FeedbackLoop.identify(null) on sign-out. A page
+// that may call it before this script loads can set a stub first:
+//
+//   window.FeedbackLoop ??= { identify(user) { this.user = user } }
 ;(() => {
   const script = document.currentScript
   if (!(script instanceof HTMLScriptElement)) return
@@ -204,6 +211,7 @@ input[type="email"] { min-height: 44px; padding-block: 0; }
         <div>
           <h2 id="title">Send a message</h2>
           <p class="sub">It goes straight to the site owner.</p>
+          <p class="sub who" hidden></p>
         </div>
         <button type="button" class="close" aria-label="Close">${icons.close}</button>
       </div>
@@ -263,6 +271,96 @@ input[type="email"] { min-height: 44px; padding-block: 0; }
   const done = $('.done', HTMLDivElement)
   const doneTitle = $('.done h2', HTMLHeadingElement)
   const doneText = $('.done-text', HTMLParagraphElement)
+  const who = $('.who', HTMLParagraphElement)
+
+  // The same limits the inbox stores. Anything longer is cut here, so a
+  // visitor's message is never refused because of what the page passed in.
+  const userLimits = { id: 200, name: 120, fields: 10, key: 40, value: 200 }
+
+  /**
+   * @typedef {{ id?: string, name?: string, fields?: Record<string, string> }} User
+   */
+
+  /**
+   * @param {unknown} value
+   * @param {number} max
+   */
+  const asText = (value, max) => {
+    if (!['string', 'number', 'boolean'].includes(typeof value)) return ''
+    const text = String(value).trim()
+    if (text.length > max) {
+      console.warn(`[genie] Cut a user value to ${max} characters.`)
+    }
+    return text.slice(0, max)
+  }
+
+  /**
+   * @param {unknown} input
+   * @returns {User | null}
+   */
+  const cleanUser = (input) => {
+    if (typeof input !== 'object' || input === null) return null
+    const { id, name, fields } = /** @type {Record<string, unknown>} */ (input)
+    const entries =
+      typeof fields === 'object' && fields !== null ? Object.entries(fields) : []
+    if (entries.length > userLimits.fields) {
+      console.warn(`[genie] Only the first ${userLimits.fields} user fields are sent.`)
+    }
+    /** @type {Record<string, string>} */
+    const kept = {}
+    for (const [key, value] of entries.slice(0, userLimits.fields)) {
+      const k = asText(key, userLimits.key)
+      const v = asText(value, userLimits.value)
+      if (k && v) kept[k] = v
+    }
+    /** @type {User} */
+    const user = {}
+    const cleanId = asText(id, userLimits.id)
+    const cleanName = asText(name, userLimits.name)
+    if (cleanId) user.id = cleanId
+    if (cleanName) user.name = cleanName
+    if (Object.keys(kept).length > 0) user.fields = kept
+    return Object.keys(user).length > 0 ? user : null
+  }
+
+  const userFromAttributes = () => {
+    /** @type {Record<string, string>} */
+    const fields = {}
+    for (const { name, value } of Array.from(script.attributes)) {
+      const key = /^data-user-(.+)$/.exec(name)?.[1]
+      if (key && key !== 'id' && key !== 'name') fields[key] = value
+    }
+    return cleanUser({
+      id: script.dataset.userId,
+      name: script.dataset.userName,
+      fields,
+    })
+  }
+
+  const globals = /** @type {Record<string, unknown>} */ (
+    /** @type {unknown} */ (window)
+  )
+  const stub = globals.FeedbackLoop
+  // A stub's identify() call, even with null, wins over the attributes: the
+  // page ran it after the snippet was written.
+  let user =
+    typeof stub === 'object' && stub !== null && 'user' in stub
+      ? cleanUser(stub.user)
+      : userFromAttributes()
+
+  const showUser = () => {
+    who.textContent = user?.name ? `Sending as ${user.name}` : ''
+    who.hidden = !user?.name
+  }
+  showUser()
+
+  globals.FeedbackLoop = {
+    /** @param {unknown} next The signed-in user, or null after sign-out. */
+    identify(next) {
+      user = cleanUser(next)
+      showUser()
+    },
+  }
 
   const accent = script.dataset.accent
   if (accent && CSS.supports('color', accent)) {
@@ -376,6 +474,7 @@ input[type="email"] { min-height: 44px; padding-block: 0; }
           text,
           email: email.value.trim() || undefined,
           pageUrl: location.href,
+          user: user ?? undefined,
         }),
       })
       if (!response.ok) {

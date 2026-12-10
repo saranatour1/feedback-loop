@@ -22,6 +22,7 @@ import {
 } from '~/components/ui/card'
 import { Field, FieldLabel } from '~/components/ui/field'
 import { Input } from '~/components/ui/input'
+import { Tabs, TabsList, TabsPanel, TabsTab } from '~/components/ui/tabs'
 import { Toggle } from '~/components/ui/toggle'
 import { ToggleGroup, ToggleGroupItem } from '~/components/ui/toggle-group'
 import { categories, categoryLabels } from '~/lib/categories'
@@ -179,9 +180,77 @@ export function WidgetInstall({
           />
         </div>
 
+        <SignedInVisitors />
+
         <AllowedOrigins site={site} widget={widget} />
       </CardPanel>
     </Card>
+  )
+}
+
+const identifyInSnippet = `<script
+  ...the attributes above...
+  data-user-id="u_42"
+  data-user-name="Jo Smith"
+  data-user-plan="Pro"
+  async
+></script>`
+
+const identifyFromCode = `// After sign-in. Fields can be any short text, up to 10.
+FeedbackLoop.identify({
+  id: user.id,
+  name: user.name,
+  fields: { plan: user.plan, company: user.company },
+})
+
+// After sign-out.
+FeedbackLoop.identify(null)
+
+// If this can run before the widget loads, add this line first:
+window.FeedbackLoop ??= { identify(user) { this.user = user } }`
+
+function SignedInVisitors() {
+  return (
+    <section className="flex flex-col gap-3" aria-labelledby="signed-in-title">
+      <div className="flex flex-col gap-1">
+        <h3 id="signed-in-title" className="font-medium text-sm">
+          Signed-in visitors
+        </h3>
+        <p className="text-muted-foreground text-sm">
+          If people sign in to your site, tell the widget who they are. Their
+          name, ID and any fields you add show on their messages in the inbox.
+          Your page sends these and nothing checks them, so treat them as a
+          hint, not proof.
+        </p>
+      </div>
+      <Tabs defaultValue="snippet">
+        <TabsList>
+          <TabsTab value="snippet">In the snippet</TabsTab>
+          <TabsTab value="code">From your code</TabsTab>
+        </TabsList>
+        <TabsPanel value="snippet" className="flex flex-col gap-2 pt-3">
+          <p className="text-muted-foreground text-sm">
+            For pages your server renders for the signed-in person. Each{' '}
+            <code>data-user-&lt;field&gt;</code> attribute becomes a field.
+          </p>
+          <CodeBlock code={identifyInSnippet} />
+        </TabsPanel>
+        <TabsPanel value="code" className="flex flex-col gap-2 pt-3">
+          <p className="text-muted-foreground text-sm">
+            For apps where people sign in and out without a page load.
+          </p>
+          <CodeBlock code={identifyFromCode} />
+        </TabsPanel>
+      </Tabs>
+    </section>
+  )
+}
+
+function CodeBlock({ code }: { code: string }) {
+  return (
+    <pre className="overflow-x-auto rounded-lg bg-muted p-3 font-mono text-xs leading-relaxed">
+      <code>{code}</code>
+    </pre>
   )
 }
 
@@ -237,9 +306,7 @@ function Snippet({ snippet }: { snippet: string }) {
           {copied ? 'Copied' : 'Copy'}
         </Button>
       </div>
-      <pre className="overflow-x-auto rounded-lg bg-muted p-3 font-mono text-xs leading-relaxed">
-        <code>{snippet}</code>
-      </pre>
+      <CodeBlock code={snippet} />
     </div>
   )
 }

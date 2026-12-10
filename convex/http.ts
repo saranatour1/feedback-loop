@@ -4,6 +4,8 @@ import { httpAction } from './_generated/server'
 import { linq } from './features/feedback/linq'
 import { isCategory } from './features/feedback/utils'
 import { widgetPath } from './features/feedback/validators'
+import type { Infer } from 'convex/values'
+import type { vPerson } from './features/feedback/validators'
 
 const http = httpRouter()
 // POST <CONVEX_SITE_URL>/linq/webhook
@@ -32,6 +34,39 @@ const maxBodyLength = 16_000
 const isOptionalString = (value: unknown): value is string | undefined =>
   value === undefined || typeof value === 'string'
 
+const isRecord = (value: unknown): value is Record<string, unknown> =>
+  typeof value === 'object' && value !== null && !Array.isArray(value)
+
+const isScalar = (value: unknown): value is string | number | boolean =>
+  typeof value === 'string' ||
+  typeof value === 'number' ||
+  typeof value === 'boolean'
+
+// The signed-in user the page passed to the widget: { id?, name?, fields? },
+// where fields is a flat object. Sites often use numeric IDs and flags, so
+// scalars are kept as text. Null means it's malformed.
+const parsePerson = (
+  value: unknown,
+): Infer<typeof vPerson> | undefined | null => {
+  if (value === undefined || value === null) return undefined
+  if (!isRecord(value)) return null
+  const { id, name, fields = {} } = value
+  if (
+    !(id === undefined || isScalar(id)) ||
+    !isOptionalString(name) ||
+    !isRecord(fields)
+  ) {
+    return null
+  }
+  const pairs = Object.entries(fields)
+  if (!pairs.every(([, field]) => isScalar(field))) return null
+  return {
+    id: id === undefined ? undefined : String(id),
+    name,
+    fields: pairs.map(([key, field]) => ({ key, value: String(field) })),
+  }
+}
+
 http.route({
   path: widgetPath,
   method: 'OPTIONS',
@@ -46,7 +81,7 @@ http.route({
 })
 
 // POST <CONVEX_SITE_URL>/widget/feedback
-// Body: { site, category, text, email?, pageUrl? }
+// Body: { site, category, text, email?, pageUrl?, user? }
 http.route({
   path: widgetPath,
   method: 'POST',
@@ -65,16 +100,18 @@ http.route({
     if (typeof body !== 'object' || body === null) {
       return json({ error: 'Send the message as JSON.' }, 400, origin)
     }
-    const { site, category, text, email, pageUrl } = body as Record<
+    const { site, category, text, email, pageUrl, user } = body as Record<
       string,
       unknown
     >
+    const person = parsePerson(user)
     if (
       typeof site !== 'string' ||
       !isCategory(category) ||
       typeof text !== 'string' ||
       !isOptionalString(email) ||
-      !isOptionalString(pageUrl)
+      !isOptionalString(pageUrl) ||
+      person === null
     ) {
       return json({ error: 'Some fields are missing or wrong.' }, 400, origin)
     }
@@ -87,6 +124,7 @@ http.route({
         text,
         email,
         pageUrl,
+        person,
       },
     )
     return result.ok

@@ -8,6 +8,7 @@ import { useMemo, useState } from 'react'
 import { api } from '../../convex/_generated/api'
 import type { Doc, Id } from '../../convex/_generated/dataModel'
 import { CategoryBadge } from '~/components/category-badge'
+import { Badge } from '~/components/ui/badge'
 import { Button } from '~/components/ui/button'
 import {
   Table,
@@ -17,6 +18,7 @@ import {
   TableHeader,
   TableRow,
 } from '~/components/ui/table'
+import { Tooltip, TooltipPopup, TooltipTrigger } from '~/components/ui/tooltip'
 import { cn } from '~/lib/utils'
 
 type Row = Doc<'submissions'> & { siteName: string }
@@ -114,8 +116,19 @@ export function SubmissionsTable({
 
 function Sender({ row }: { row: Row }) {
   const page = row.pageUrl ? pageLabel(row.pageUrl) : null
+  const { person } = row
+  const name = person?.name
+  const id = person?.id
+  const emailLink = row.email && (
+    <a
+      href={`mailto:${row.email}`}
+      className="truncate underline-offset-4 hover:underline"
+    >
+      {row.email}
+    </a>
+  )
   return (
-    <div className="flex min-w-40 items-start gap-2">
+    <div className="flex min-w-48 items-start gap-2">
       <span
         className={cn(
           'mt-1.5 size-2 shrink-0 rounded-full',
@@ -123,19 +136,40 @@ function Sender({ row }: { row: Row }) {
         )}
       />
       <span className="sr-only">{row.unread ? 'Unread. ' : ''}</span>
-      <div className="flex min-w-0 flex-col">
-        {row.email ? (
-          <a
-            href={`mailto:${row.email}`}
-            className={cn(
-              'truncate underline-offset-4 hover:underline',
-              row.unread && 'font-semibold',
-            )}
-          >
-            {row.email}
-          </a>
-        ) : (
-          <span className={cn(row.unread && 'font-semibold')}>Anonymous</span>
+      <div className="flex min-w-0 flex-col gap-0.5">
+        <span
+          className={cn(
+            'flex min-w-0 items-center gap-1.5',
+            row.unread && 'font-semibold',
+          )}
+        >
+          {name ? (
+            <span className="truncate">{name}</span>
+          ) : (
+            (emailLink ?? (
+              <span>{person ? 'Signed-in visitor' : 'Anonymous'}</span>
+            ))
+          )}
+          {person && <SignedInBadge />}
+        </span>
+        {(id || (name && emailLink)) && (
+          <span className="flex min-w-0 gap-2 text-muted-foreground text-xs">
+            {name && emailLink}
+            {id && <span className="truncate font-mono">ID {id}</span>}
+          </span>
+        )}
+        {person?.fields && (
+          <ul className="flex flex-wrap gap-1 py-0.5">
+            {person.fields.map(({ key, value }) => (
+              <li key={key}>
+                <Badge variant="outline" size="sm" className="max-w-48">
+                  <span className="truncate">
+                    <span className="text-muted-foreground">{key}</span> {value}
+                  </span>
+                </Badge>
+              </li>
+            ))}
+          </ul>
         )}
         <span className="truncate text-muted-foreground text-xs">
           {row.siteName}
@@ -155,6 +189,31 @@ function Sender({ row }: { row: Row }) {
         </span>
       </div>
     </div>
+  )
+}
+
+// The person comes from the site's own page, which anyone can edit in their
+// browser, so it's labeled as a claim rather than shown as fact.
+function SignedInBadge() {
+  return (
+    <Tooltip>
+      <TooltipTrigger
+        render={
+          <Badge
+            variant="secondary"
+            size="sm"
+            render={<button type="button" />}
+            className="font-normal"
+          />
+        }
+      >
+        Signed in
+      </TooltipTrigger>
+      <TooltipPopup className="max-w-64">
+        Your site passed in who was signed in. It isn't verified, so treat it as
+        a hint.
+      </TooltipPopup>
+    </Tooltip>
   )
 }
 
