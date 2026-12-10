@@ -24,6 +24,7 @@ import {
 } from '~/components/ui/empty'
 import { Field } from '~/components/ui/field'
 import { Textarea } from '~/components/ui/textarea'
+import { WidgetInstall } from '~/components/widget-install'
 import { cn } from '~/lib/utils'
 
 export const Route = createFileRoute('/sites/$siteId')({
@@ -54,7 +55,7 @@ function SiteDetail({ siteId }: { siteId: Id<'sites'> }) {
   if (detail === undefined) {
     return <p className="text-muted-foreground">Loading…</p>
   }
-  const { site, lineNumber } = detail
+  const { site, lineNumber, widget } = detail
 
   return (
     <>
@@ -119,6 +120,8 @@ function SiteDetail({ siteId }: { siteId: Id<'sites'> }) {
           )}
         </CardPanel>
       </Card>
+
+      <WidgetInstall site={site} widget={widget} />
 
       <Conversations siteId={siteId} />
     </>

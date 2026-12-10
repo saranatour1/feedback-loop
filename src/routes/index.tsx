@@ -305,7 +305,10 @@ function Welcome() {
         </CardTitle>
       </CardHeader>
       <CardPanel className="flex flex-col gap-4">
-        <Button render={<Link to="/sites" />}>Your sites</Button>
+        <Button render={<Link to="/inbox" />}>Inbox</Button>
+        <Button variant="outline" render={<Link to="/sites" />}>
+          Your sites
+        </Button>
         <Passkeys />
         <Button variant="outline" onClick={() => void signOut()}>
           Sign out

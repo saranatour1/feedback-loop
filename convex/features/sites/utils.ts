@@ -1,5 +1,10 @@
 import { ConvexError } from 'convex/values'
-import { maxAskLength, maxNameLength, maxUrlLength } from './validators'
+import {
+  maxAskLength,
+  maxNameLength,
+  maxOrigins,
+  maxUrlLength,
+} from './validators'
 import type { Doc, Id } from '../../_generated/dataModel'
 import type { QueryCtx } from '../../_generated/server'
 
@@ -36,6 +41,48 @@ export const cleanSiteInput = (input: {
     )
   }
   return { name, url, ask }
+}
+
+/** The origin of an http(s) URL, e.g. https://example.com, or null. */
+export const originOf = (url: string): string | null => {
+  try {
+    const parsed = new URL(url)
+    return parsed.protocol === 'http:' || parsed.protocol === 'https:'
+      ? parsed.origin
+      : null
+  } catch {
+    return null
+  }
+}
+
+/** Where the widget may post from: the site URL's origin, then the extras. */
+export const allowedOrigins = (site: Doc<'sites'>): Array<string> => {
+  const own = originOf(site.url)
+  return [...(own === null ? [] : [own]), ...(site.origins ?? [])]
+}
+
+// Stores origins only, so https://example.com/page is kept as
+// https://example.com. The site URL's own origin is always allowed, so it
+// isn't stored again.
+export const cleanOrigins = (
+  origins: ReadonlyArray<string>,
+  siteUrl: string,
+): Array<string> => {
+  const own = originOf(siteUrl)
+  const cleaned: Array<string> = []
+  for (const raw of origins) {
+    const origin = originOf(raw.trim())
+    if (origin === null) {
+      throw new ConvexError(
+        `"${raw.slice(0, 80)}" isn't a web address. Use the form https://example.com.`,
+      )
+    }
+    if (origin !== own && !cleaned.includes(origin)) cleaned.push(origin)
+  }
+  if (cleaned.length > maxOrigins) {
+    throw new ConvexError(`A site can have up to ${maxOrigins} extra origins.`)
+  }
+  return cleaned
 }
 
 // Readable codes people can type into a text: the site name's letters and
