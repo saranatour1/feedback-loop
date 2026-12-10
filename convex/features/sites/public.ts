@@ -1,8 +1,15 @@
-import { v } from 'convex/values'
+import { ConvexError, v } from 'convex/values'
 import { env } from '../../_generated/server'
 import { authedMutation, authedQuery } from '../../lib/functions'
-import { cleanSiteInput, getOwnedSite, uniqueCode } from './utils'
-import { vSiteDetail, vSiteDoc, vSiteInput } from './validators'
+import { widgetPath } from '../feedback/validators'
+import {
+  allowedOrigins,
+  cleanOrigins,
+  cleanSiteInput,
+  getOwnedSite,
+  uniqueCode,
+} from './utils'
+import { maxOrigins, vSiteDetail, vSiteDoc, vSiteInput } from './validators'
 
 const maxSitesListed = 100
 
@@ -20,10 +27,21 @@ const list = authedQuery({
 const get = authedQuery({
   args: { siteId: v.id('sites') },
   returns: vSiteDetail,
-  handler: async (ctx, { siteId }) => ({
-    site: await getOwnedSite(ctx, siteId, ctx.userId),
-    lineNumber: env.LINQ_LINE_NUMBER ?? null,
-  }),
+  handler: async (ctx, { siteId }) => {
+    const site = await getOwnedSite(ctx, siteId, ctx.userId)
+    return {
+      site,
+      lineNumber: env.LINQ_LINE_NUMBER ?? null,
+      widget: {
+        endpoint: new URL(widgetPath, env.CONVEX_SITE_URL).href,
+        // The script is a static file in the frontend's public folder.
+        scriptUrl: env.SITE_URL
+          ? new URL('/genie.js', env.SITE_URL).href
+          : null,
+        allowedOrigins: allowedOrigins(site),
+      },
+    }
+  },
 })
 
 const create = authedMutation({
@@ -50,4 +68,21 @@ const update = authedMutation({
   },
 })
 
-export const publicApi = { list, get, create, update }
+// Replaces the extra origins the widget may post from.
+const setOrigins = authedMutation({
+  args: { siteId: v.id('sites'), origins: v.array(v.string()) },
+  returns: v.array(v.string()),
+  handler: async (ctx, { siteId, origins }) => {
+    const site = await getOwnedSite(ctx, siteId, ctx.userId)
+    if (origins.length > maxOrigins * 2) {
+      throw new ConvexError(
+        `A site can have up to ${maxOrigins} extra origins.`,
+      )
+    }
+    const cleaned = cleanOrigins(origins, site.url)
+    await ctx.db.patch('sites', siteId, { origins: cleaned })
+    return cleaned
+  },
+})
+
+export const publicApi = { list, get, create, update, setOrigins }

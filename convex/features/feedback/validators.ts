@@ -57,6 +57,86 @@ export const vInboundArgs = {
   messageId: v.string(),
 }
 
+// Messages people send through the embeddable widget.
+
+// The HTTP route the widget posts to, on the deployment's .convex.site URL.
+export const widgetPath = '/widget/feedback'
+
+export const categories = ['critical', 'bug', 'feature', 'feedback'] as const
+
+export const vCategory = v.union(
+  v.literal('critical'),
+  v.literal('bug'),
+  v.literal('feature'),
+  v.literal('feedback'),
+)
+
+export const maxSubmissionLength = 2000
+export const maxEmailLength = 254
+export const maxPageUrlLength = 1000
+
+export const submissionFields = {
+  // Copied from the site, so the all-sites inbox can be read by index.
+  ownerId: v.id('users'),
+  siteId: v.id('sites'),
+  category: vCategory,
+  text: v.string(),
+  // Only if the visitor wants a reply.
+  email: v.optional(v.string()),
+  // The page the widget was opened on.
+  pageUrl: v.optional(v.string()),
+  unread: v.boolean(),
+}
+
+export const Submission = v.object(submissionFields)
+
+export const vSubmissionDoc = v.object({
+  _id: v.id('submissions'),
+  _creationTime: v.number(),
+  ...submissionFields,
+})
+
+export const vWidgetSubmission = {
+  // The site's code, from the snippet's data-site attribute.
+  code: v.string(),
+  // The browser's Origin header. Null when the request had none.
+  origin: v.union(v.string(), v.null()),
+  category: vCategory,
+  text: v.string(),
+  email: v.optional(v.string()),
+  pageUrl: v.optional(v.string()),
+}
+
+export const vWidgetResult = v.union(
+  v.object({ ok: v.literal(true) }),
+  v.object({
+    ok: v.literal(false),
+    status: v.union(
+      v.literal(400),
+      v.literal(403),
+      v.literal(404),
+      v.literal(429),
+    ),
+    error: v.string(),
+  }),
+)
+
+export const vCategoryCounts = v.object({
+  critical: v.number(),
+  bug: v.number(),
+  feature: v.number(),
+  feedback: v.number(),
+})
+
+export const vInboxStats = v.object({
+  unread: v.object({ total: v.number(), ...vCategoryCounts.fields }),
+  unreadBySite: v.array(v.object({ siteId: v.id('sites'), count: v.number() })),
+  // One entry per day between consecutive dayStarts.
+  days: v.array(v.object({ start: v.number(), ...vCategoryCounts.fields })),
+  // True when a count hit the scan limit, so the numbers are a floor.
+  capped: v.boolean(),
+})
+
 export const vInboundResult = v.union(
   v.object({
     kind: v.literal('started'),

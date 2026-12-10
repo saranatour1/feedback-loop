@@ -6,17 +6,25 @@ import {
   internalMutation,
   internalQuery,
 } from '../../_generated/server'
+import { allowedOrigins } from '../sites/utils'
 import { linq } from './linq'
-import { leadingCode, touchThread } from './utils'
+import { cleanSubmission, leadingCode, touchThread } from './utils'
 import {
   previewLength,
   vInboundArgs,
   vInboundResult,
   vStatus,
+  vWidgetResult,
+  vWidgetSubmission,
 } from './validators'
 import type { Infer } from 'convex/values'
 
 type InboundResult = Infer<typeof vInboundResult>
+
+// A per-site cap on widget messages. The Origin check stops other sites from
+// embedding the widget with your code, but a script can fake that header.
+const floodWindowMs = 60_000
+const maxPerFloodWindow = 20
 
 // Stores an inbound text and says what reply it needs. Safe to run twice for
 // the same message: Linq redelivers webhooks that fail or time out.
@@ -227,6 +235,61 @@ const sendOwnerReply = internalAction({
   },
 })
 
+// Stores a message from the widget's HTTP route. Returns a status instead of
+// throwing, so the route can pass it on to the browser.
+const submitFromWidget = internalMutation({
+  args: vWidgetSubmission,
+  returns: vWidgetResult,
+  handler: async (ctx, { code, origin, category, ...input }) => {
+    const site = await ctx.db
+      .query('sites')
+      .withIndex('by_code', (q) => q.eq('code', code.trim().toUpperCase()))
+      .unique()
+    if (site === null) {
+      return {
+        ok: false as const,
+        status: 404 as const,
+        error: 'Unknown site. Check data-site in the widget snippet.',
+      }
+    }
+    if (origin === null || !allowedOrigins(site).includes(origin)) {
+      return {
+        ok: false as const,
+        status: 403 as const,
+        error:
+          "This page isn't allowed to send messages for this site. Add its origin under Allowed origins in Feedback Loop.",
+      }
+    }
+    const cleaned = cleanSubmission(input)
+    if (!cleaned.ok) {
+      return { ok: false as const, status: 400 as const, error: cleaned.error }
+    }
+    const recent = await ctx.db
+      .query('submissions')
+      .withIndex('by_siteId', (q) =>
+        q
+          .eq('siteId', site._id)
+          .gte('_creationTime', Date.now() - floodWindowMs),
+      )
+      .take(maxPerFloodWindow)
+    if (recent.length >= maxPerFloodWindow) {
+      return {
+        ok: false as const,
+        status: 429 as const,
+        error: 'Lots of messages are coming in. Try again in a minute.',
+      }
+    }
+    await ctx.db.insert('submissions', {
+      ownerId: site.ownerId,
+      siteId: site._id,
+      category,
+      ...cleaned.value,
+      unread: true,
+    })
+    return { ok: true as const }
+  },
+})
+
 // One-time setup once you have a Linq account:
 //   npx convex run api/feedback:registerWebhook
 // then set the returned secret with `npx convex env set LINQ_WEBHOOK_SECRET`.
@@ -247,5 +310,6 @@ export const internalApi = {
   getOutbound,
   markOutbound,
   sendOwnerReply,
+  submitFromWidget,
   registerWebhook,
 }
