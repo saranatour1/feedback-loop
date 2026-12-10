@@ -21,13 +21,15 @@ const app = defineApp({
     PASSKEY_ORIGIN: v.string().optional(), // comma-separated for several origins
     RESEND_API_KEY: v.string().optional(), // unset in dev: magic-link sign-in is hidden
     AUTH_EMAIL_FROM: v.string().optional(),
-    // OAuth apps: unset in dev hides that provider on the sign-in page.
-    AUTH_GITHUB_CLIENT_ID: v.string().optional(),
-    AUTH_GITHUB_CLIENT_SECRET: v.string().optional(),
-    AUTH_GOOGLE_CLIENT_ID: v.string().optional(),
-    AUTH_GOOGLE_CLIENT_SECRET: v.string().optional(),
-    AUTH_DISCORD_CLIENT_ID: v.string().optional(),
-    AUTH_DISCORD_CLIENT_SECRET: v.string().optional(),
+    // OAuth apps. Required because the auth components declare CLIENT_ID and
+    // CLIENT_SECRET as required, and Convex rejects binding an optional var to
+    // them. Set to `unset` in dev to hide that provider on the sign-in page.
+    AUTH_GITHUB_CLIENT_ID: v.string(),
+    AUTH_GITHUB_CLIENT_SECRET: v.string(),
+    AUTH_GOOGLE_CLIENT_ID: v.string(),
+    AUTH_GOOGLE_CLIENT_SECRET: v.string(),
+    AUTH_DISCORD_CLIENT_ID: v.string(),
+    AUTH_DISCORD_CLIENT_SECRET: v.string(),
     // Linq (iMessage, RCS, SMS). Optional until messaging is wired up.
     LINQ_API_KEY: v.string().optional(),
     LINQ_BASE_URL: v.string().optional(), // e.g. a Linq sandbox origin
