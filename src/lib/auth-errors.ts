@@ -42,11 +42,14 @@ const messages: Record<AuthError['error'], string> = {
   USERNAME_TAKEN: 'That username is already taken.',
   USERNAME_TOO_SHORT: 'That username is too short.',
   USERNAME_TOO_LONG: 'That username is too long.',
-  USERNAME_HAS_SURROUNDING_WHITESPACE: "Username can't start or end with a space.",
-  USERNAME_HAS_INVALID_CHARACTERS: 'Username contains characters that aren’t allowed.',
+  USERNAME_HAS_SURROUNDING_WHITESPACE:
+    "Username can't start or end with a space.",
+  USERNAME_HAS_INVALID_CHARACTERS:
+    'Username contains characters that aren’t allowed.',
   PASSWORD_TOO_SHORT: 'That password is too short.',
   PASSWORD_TOO_LONG: 'That password is too long.',
-  PASSWORD_HAS_SURROUNDING_WHITESPACE: "Password can't start or end with a space.",
+  PASSWORD_HAS_SURROUNDING_WHITESPACE:
+    "Password can't start or end with a space.",
   PASSWORD_TOO_COMMON: 'That password is too common. Choose another.',
   PROTOCOL_ERROR: 'The passkey response was invalid. Please try again.',
   UNKNOWN_CREDENTIAL: 'That passkey isn’t registered here.',

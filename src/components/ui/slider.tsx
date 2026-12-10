@@ -1,8 +1,8 @@
-"use client";
+'use client'
 
-import { Slider as SliderPrimitive } from "@base-ui/react/slider";
-import * as React from "react";
-import { cn } from "~/lib/utils";
+import { Slider as SliderPrimitive } from '@base-ui/react/slider'
+import * as React from 'react'
+import { cn } from '~/lib/utils'
 
 export function Slider({
   className,
@@ -14,20 +14,20 @@ export function Slider({
   max = 100,
   ...props
 }: SliderPrimitive.Root.Props &
-  Pick<SliderPrimitive.Thumb.Props, "getAriaLabel">): React.ReactElement {
+  Pick<SliderPrimitive.Thumb.Props, 'getAriaLabel'>): React.ReactElement {
   const _values = React.useMemo(() => {
     if (value !== undefined) {
-      return Array.isArray(value) ? value : [value];
+      return Array.isArray(value) ? value : [value]
     }
     if (defaultValue !== undefined) {
-      return Array.isArray(defaultValue) ? defaultValue : [defaultValue];
+      return Array.isArray(defaultValue) ? defaultValue : [defaultValue]
     }
-    return [min];
-  }, [value, defaultValue, min]);
+    return [min]
+  }, [value, defaultValue, min])
 
   return (
     <SliderPrimitive.Root
-      className={cn("data-[orientation=horizontal]:w-full", className)}
+      className={cn('data-[orientation=horizontal]:w-full', className)}
       defaultValue={defaultValue}
       max={max}
       min={min}
@@ -60,7 +60,7 @@ export function Slider({
         </SliderPrimitive.Track>
       </SliderPrimitive.Control>
     </SliderPrimitive.Root>
-  );
+  )
 }
 
 export function SliderValue({
@@ -69,11 +69,11 @@ export function SliderValue({
 }: SliderPrimitive.Value.Props): React.ReactElement {
   return (
     <SliderPrimitive.Value
-      className={cn("flex justify-end text-sm", className)}
+      className={cn('flex justify-end text-sm', className)}
       data-slot="slider-value"
       {...props}
     />
-  );
+  )
 }
 
-export { SliderPrimitive };
+export { SliderPrimitive }
