@@ -17,15 +17,15 @@ Sign in to Feedback Loop, open **Your sites**, and pick your site. The **Widget*
 ></script>
 ```
 
-Paste it just before the closing `</body>` tag. The card's options add these attributes for you:
+Paste it just before the closing `</body>` tag, not in `<head>`. Keep it a plain script: with `type="module"` the widget doesn't start. The card's options add these attributes for you:
 
-| Attribute         | Value                                                                                 | Default                                |
-| ----------------- | ------------------------------------------------------------------------------------- | -------------------------------------- |
-| `data-site`       | Your site's code. Required.                                                           |                                        |
-| `data-endpoint`   | Where messages are sent. Required.                                                    |                                        |
-| `data-accent`     | Any CSS color for the button. Text on it is white, so pick a dark enough color.       | Near-black, or near-white in dark mode |
-| `data-position`   | `bottom-right` or `bottom-left`                                                       | `bottom-right`                         |
-| `data-categories` | A comma-separated subset of `bug,critical,feature,feedback`, to offer only some types | All four                               |
+| Attribute         | Value                                                                                                                                                                              | Default                                |
+| ----------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | -------------------------------------- |
+| `data-site`       | Your site's code. Required.                                                                                                                                                        |                                        |
+| `data-endpoint`   | Where messages are sent. Required.                                                                                                                                                 |                                        |
+| `data-accent`     | Any CSS color for the **Feedback** and **Send** buttons. Text on them is white, so pick a dark enough color. A value that isn't a valid color is ignored.                          | Near-black, or near-white in dark mode |
+| `data-position`   | `bottom-right` or `bottom-left`                                                                                                                                                    | `bottom-right`                         |
+| `data-categories` | A comma-separated subset of `bug,critical,feature,feedback`, to offer only some types. Unknown types are ignored. They always show in that order, and the first one starts picked. | All four                               |
 
 ### React and other frameworks
 
@@ -56,14 +56,17 @@ The site code sits in your page's HTML, so anyone can read it. To stop other sit
 
 - Your site's URL is always allowed.
 - Add every other address the widget runs on: `https://www.example.com` as well as `https://example.com`, a staging domain, or `http://localhost:3000` while you test.
+- An origin must match exactly, including `http` or `https` and the port. A site can have up to 10 extra origins.
 
 A message from any other address is refused, and the visitor sees why in the panel.
+
+This stops other websites from using your code. It doesn't stop someone sending messages from a script, which can claim any origin. The limit of 20 messages a minute per site keeps that in check.
 
 ## 3. Say who is signed in (optional)
 
 If people sign in to your site, tell the widget who they are. Their name, your ID for them and any fields you add (a plan, a company, a role) show on their messages in the inbox, so you know who wrote in without asking. The panel shows "Sending as" with their name, so they know too.
 
-On pages your server renders for the signed-in person, add `data-user-*` attributes to the snippet. `data-user-id` and `data-user-name` are the ID and name. Every other `data-user-<field>` becomes a field:
+On pages your server renders for the signed-in person, add `data-user-*` attributes to the snippet. `data-user-id` and `data-user-name` are the ID and name. Every other `data-user-<field>` becomes a field. HTML lowercases attribute names, so `data-user-companyName` becomes the field `companyname`:
 
 ```html
 <script
@@ -103,9 +106,33 @@ window.FeedbackLoop ??= {
 
 A call to `identify` wins over the attributes, including `identify(null)`.
 
+In TypeScript, add a file such as `feedback-loop.d.ts` so these calls compile:
+
+```ts
+type FeedbackLoopUser = {
+  id?: string | number
+  name?: string
+  fields?: Record<string, string | number | boolean>
+}
+
+declare global {
+  // eslint-disable-next-line no-var
+  var FeedbackLoop:
+    | {
+        user?: FeedbackLoopUser | null
+        identify(user: FeedbackLoopUser | null): void
+      }
+    | undefined
+}
+
+export {}
+```
+
+Then write the calls as `FeedbackLoop?.identify(...)`, since TypeScript can't know the widget has loaded.
+
 **These details aren't verified.** Your page sends them, and anyone can change a page in their own browser, so the inbox marks them **Signed in** as a hint rather than proof. Don't act on them for anything that needs to be sure who someone is, such as account changes or refunds.
 
-Limits: IDs up to 200 characters, names up to 120, and up to 10 fields with names up to 40 and values up to 200. Numbers and true/false are sent as text. Anything longer is cut, with a warning in the browser console.
+Limits: IDs up to 200 characters, names up to 120, and up to 10 fields with names up to 40 and values up to 200. Numbers and true/false are sent as text, and any other kind of value is left out. Anything longer is cut, with a warning in the browser console.
 
 ## 4. Check it works
 
@@ -113,14 +140,16 @@ Limits: IDs up to 200 characters, names up to 120, and up to 10 fields with name
 2. Pick a type, write a message and send it. The panel says it was sent and closes.
 3. Open **Inbox** in Feedback Loop. The message is at the top, tagged with its type, the page it came from, the email if one was given, and who was signed in if you set that up.
 
+No **Feedback** button? Open the browser console. The widget's messages start with `[genie]`, and it says so there if `data-site` or `data-endpoint` is missing.
+
 ## Good to know
 
 - **It can't clash with your styles.** The widget draws inside its own shadow root, so your CSS doesn't reach it and its CSS doesn't reach your page.
-- **It follows the visitor's settings.** It switches to dark colors when their system is in dark mode, and skips the opening animation when they've asked for reduced motion.
-- **It's keyboard friendly.** Escape closes the panel and puts focus back on the button.
-- **What's sent:** the type, the message, the email if given, the address of the page, and the signed-in user if your site passes one in. Nothing else is collected and no cookies are set.
+- **It follows the visitor's settings.** It switches to dark colors when their system is in dark mode, and skips the opening animation when they've asked for reduced motion. It follows the system setting, not a theme switch on your site, and there's no option to force light or dark.
+- **It's keyboard friendly.** While the panel has focus, Escape closes it and puts focus back on the button.
+- **What's sent:** the type, the message, the email if given, the full address of the page, and the signed-in user if your site passes one in. The address includes anything after `?` or `#`, so tokens or emails in your URLs reach the inbox too. Nothing else is collected and no cookies are set.
 - **Limits:** messages can be up to 2,000 characters. Each site accepts up to 20 messages a minute, to stop floods.
-- **Your code doesn't change** when you edit the site, so snippets you've already published keep working.
+- **Your code doesn't change** when you edit the site, so snippets you've already published keep working. If you change the site's URL to a new address, add the old one under allowed origins while the widget still runs there, or messages from it are refused.
 
 ## For whoever runs Feedback Loop
 
